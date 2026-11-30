@@ -3,7 +3,12 @@
 @section('content')
 @php $online = \App\Services\RazorpayService::enabled(); @endphp
 <div class="px-4" x-data="billPage({{ $online ? 'true' : 'false' }})">
-    <h1 class="mb-4 font-display text-2xl font-bold text-brand-800">Your Bill</h1>
+    <div class="mb-4 flex items-center justify-between gap-2">
+        <h1 class="font-display text-2xl font-bold text-brand-800">Checkout & Bill</h1>
+        @if ($bill['lines']->isNotEmpty())
+            <a href="{{ route('customer.menu', $table) }}" class="rounded-full bg-brand-50 px-3 py-1.5 text-xs font-bold text-brand-700 ring-1 ring-brand-200">+ Order more</a>
+        @endif
+    </div>
 
     @if ($bill['lines']->isEmpty())
         <div class="card p-8 text-center">
@@ -13,9 +18,9 @@
         </div>
     @else
         <div class="card p-5">
-            <div class="mb-3 flex justify-between text-xs text-stone-500">
-                <span>{{ $table->name }}</span>
-                <span>Orders: {{ $bill['orders']->pluck('order_number')->map(fn($n) => '#'.$n)->implode(', ') }}</span>
+            <div class="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-stone-500">
+                <span class="font-semibold text-stone-700">{{ $table->name }}</span>
+                <span class="text-right">Orders: {{ $bill['orders']->pluck('order_number')->map(fn($n) => '#'.$n)->implode(', ') }}</span>
             </div>
             <ul class="divide-y divide-dashed divide-stone-200 text-sm">
                 @foreach ($bill['lines'] as $line)

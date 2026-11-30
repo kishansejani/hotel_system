@@ -71,7 +71,11 @@ class CustomerController extends Controller
             ])->values(),
         ]);
 
-        return view('customer.menu', compact('table', 'menu'));
+        $openOrders = $table->openOrders();
+        $openOrdersCount = (clone $openOrders)->count();
+        $openBillTotal = (float) (clone $openOrders)->sum('total');
+
+        return view('customer.menu', compact('table', 'menu', 'openOrdersCount', 'openBillTotal'));
     }
 
     public function placeOrder(Request $request, DiningTable $table)
@@ -91,8 +95,6 @@ class CustomerController extends Controller
         return response()->json([
             'order_number' => $order->order_number,
             'redirect' => route('customer.order.show', [$table, $order]),
-            // When Razorpay is set up the menu page opens the payment right after ordering.
-            'pay_online' => \App\Services\RazorpayService::enabled(),
         ]);
     }
 
@@ -100,8 +102,21 @@ class CustomerController extends Controller
     {
         $this->guard($table);
         $orders = $table->openOrders()->with('items')->latest()->get();
+        $billTotal = (float) $orders->sum('total');
 
-        return view('customer.orders', compact('table', 'orders'));
+        return view('customer.orders', compact('table', 'orders', 'billTotal'));
+    }
+
+    public function ordersLive(DiningTable $table)
+    {
+        $this->guard($table);
+        $orders = $table->openOrders()->with(['items', 'diningTable'])->latest()->get();
+
+        return response()->json([
+            'orders' => $orders->map->toLiveArray()->values(),
+            'open_count' => $orders->count(),
+            'bill_total' => (float) $orders->sum('total'),
+        ]);
     }
 
     public function orderStatus(DiningTable $table, Order $order)

@@ -145,4 +145,51 @@ class CoreFlowTest extends TestCase
         $this->actingAs($owner)->get('/admin/orders')->assertOk();          // opening Orders clears it
         $this->actingAs($owner)->getJson('/admin/notifications')->assertJson(['orders' => 0]);
     }
+
+    public function test_multiple_orders_accumulate_on_table_and_live_status_updates_until_checkout(): void
+    {
+        $paneer = MenuItem::where('name', 'Paneer Tikka')->first();
+        $naan = MenuItem::where('name', 'Butter Naan')->first();
+
+        // Round 1 order: does not prompt immediate online payment
+        $r1 = $this->postJson('/t/05/order', [
+            'items' => [['id' => $paneer->id, 'qty' => 1]],
+        ])->assertOk()->assertJsonMissing(['pay_online' => true]);
+
+        // Round 2 order while eating: accumulates on the same table
+        $r2 = $this->postJson('/t/05/order', [
+            'items' => [['id' => $naan->id, 'qty' => 2]],
+        ])->assertOk()->assertJsonMissing(['pay_online' => true]);
+
+        $order1 = Order::where('order_number', $r1->json('order_number'))->firstOrFail();
+        $order2 = Order::where('order_number', $r2->json('order_number'))->firstOrFail();
+
+        // Kitchen updates round 1 to preparing -> ready, and waiter serves it
+        $kitchen = User::where('role', 'kitchen')->first();
+        $waiter = User::where('role', 'waiter')->first();
+        $this->actingAs($kitchen)->postJson("/kitchen/orders/{$order1->id}/status", ['status' => 'preparing'])->assertOk();
+        $this->actingAs($kitchen)->postJson("/kitchen/orders/{$order1->id}/status", ['status' => 'ready'])->assertOk();
+        $this->actingAs($waiter)->postJson("/waiter/orders/{$order1->id}/served")->assertOk();
+
+        // Live orders endpoint returns both orders with their live statuses and combined bill total
+        $expectedTotal = round((float) $order1->total + (float) $order2->total, 2);
+        $this->getJson('/t/05/orders/live')
+            ->assertOk()
+            ->assertJson([
+                'open_count' => 2,
+                'bill_total' => $expectedTotal,
+            ])
+            ->assertJsonFragment(['number' => $order1->order_number, 'status' => 'served'])
+            ->assertJsonFragment(['number' => $order2->order_number, 'status' => 'received']);
+
+        // Menu page shows the running table tab
+        $this->get('/t/05/menu')->assertOk()->assertSee('Table Tab: 2 orders');
+
+        // Checkout page shows both orders combined
+        $this->get('/t/05/bill')
+            ->assertOk()
+            ->assertSee('#'.$order1->order_number)
+            ->assertSee('#'.$order2->order_number)
+            ->assertSee('Checkout & Bill', false);
+    }
 }

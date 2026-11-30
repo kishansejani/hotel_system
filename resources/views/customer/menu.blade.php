@@ -2,18 +2,36 @@
 
 @section('content')
 <div x-data="menuPage()" x-init="init()">
+    {{-- Running table tab banner --}}
+    @if ($openOrdersCount > 0)
+        <div class="px-4 pb-2">
+            <div class="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-brand-50 px-3.5 py-2.5 text-xs ring-1 ring-brand-200">
+                <div class="flex items-center gap-2 min-w-0">
+                    <span class="relative flex size-2 shrink-0"><span class="absolute inline-flex size-full animate-ping rounded-full bg-brand-500 opacity-75"></span><span class="relative inline-flex size-2 rounded-full bg-brand-600"></span></span>
+                    <span class="truncate font-semibold text-brand-900">
+                        Table Tab: {{ $openOrdersCount }} {{ Str::plural('order', $openOrdersCount) }} · {{ \App\Models\Setting::money($openBillTotal) }}
+                    </span>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <a href="{{ route('customer.orders', $table) }}" class="rounded-lg bg-white px-2.5 py-1 font-bold text-brand-700 ring-1 ring-brand-200">Track</a>
+                    <a href="{{ route('customer.bill', $table) }}" class="rounded-lg bg-brand-600 px-2.5 py-1 font-bold text-white">Checkout</a>
+                </div>
+            </div>
+        </div>
+    @endif
+
     {{-- Category tabs --}}
-    <div class="sticky top-[60px] z-20 bg-cream/95 backdrop-blur">
+    <div class="sticky top-[56px] z-20 bg-cream/95 backdrop-blur">
         <div class="no-scrollbar flex gap-2 overflow-x-auto px-4 pb-3 pt-1">
             <template x-for="cat in menu" :key="cat.id">
                 <button @click="jump(cat.id)"
                         class="shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition"
-                        :class="active === cat.id ? 'bg-brand-600 text-white' : 'bg-white text-stone-600 ring-1 ring-stone-200'"
+                        :class="active === cat.id ? 'bg-brand-600 text-white shadow-sm' : 'bg-white text-stone-600 ring-1 ring-stone-200'"
                         x-text="cat.name"></button>
             </template>
         </div>
         <div class="px-4 pb-3">
-            <input x-model="search" type="search" placeholder="Search dishes…" class="input rounded-full bg-white">
+            <input x-model="search" type="search" placeholder="Search dishes…" class="input rounded-full bg-white text-base sm:text-sm">
         </div>
     </div>
 
@@ -64,10 +82,10 @@
     </div>
 
     {{-- Cart bar --}}
-    <div x-show="$store.cart.count" x-cloak x-transition class="fixed inset-x-0 bottom-[68px] z-30 mx-auto max-w-md px-4">
-        <button @click="cartOpen = true" class="flex w-full items-center justify-between rounded-2xl bg-brand-700 px-5 py-4 text-white shadow-xl">
-            <span class="text-sm"><span class="font-bold" x-text="$store.cart.count"></span> item(s) · <span class="font-bold" x-text="money($store.cart.subtotal)"></span></span>
-            <span class="font-bold">View Cart →</span>
+    <div x-show="$store.cart.count" x-cloak x-transition class="fixed inset-x-0 bottom-[calc(68px+env(safe-area-inset-bottom))] z-30 mx-auto max-w-md px-4">
+        <button @click="cartOpen = true" class="flex w-full items-center justify-between gap-2 rounded-2xl bg-brand-700 px-4 py-3.5 text-white shadow-xl active:scale-[.99]">
+            <span class="truncate text-sm"><span class="font-bold" x-text="$store.cart.count"></span> item(s) · <span class="font-bold" x-text="money($store.cart.subtotal)"></span></span>
+            <span class="shrink-0 font-bold">View Cart →</span>
         </button>
     </div>
 
@@ -135,14 +153,15 @@
                     </div>
                 </template>
             </div>
-            <textarea x-model="notes" rows="2" maxlength="500" placeholder="Any instructions for the kitchen?" class="input mt-3"></textarea>
+            <textarea x-model="notes" rows="2" maxlength="500" placeholder="Any instructions for the kitchen?" class="input mt-3 text-base sm:text-sm"></textarea>
             <div class="mt-4 space-y-1 text-sm">
                 <div class="flex justify-between"><span class="text-stone-500">Subtotal</span><span x-text="money($store.cart.subtotal)"></span></div>
                 <div class="flex justify-between"><span class="text-stone-500">Tax ({{ \App\Models\Setting::get('tax_percent') }}%)</span><span x-text="money($store.cart.subtotal * taxRate)"></span></div>
-                <div class="flex justify-between pt-1 text-base font-bold"><span>Total</span><span x-text="money($store.cart.subtotal * (1 + taxRate))"></span></div>
+                <div class="flex justify-between pt-1 text-base font-bold"><span>Order Total</span><span x-text="money($store.cart.subtotal * (1 + taxRate))"></span></div>
             </div>
-            <button @click="placeOrder" :disabled="placing || !$store.cart.count" class="btn-accent mt-5 w-full py-4 text-base">
-                <span x-text="placing ? 'Please wait…' : @js((\App\Services\RazorpayService::enabled() ? 'Place Order & Pay · ' : 'Place Order · ').$table->name)"></span>
+            <p class="mt-2 text-center text-xs text-stone-500">Orders add to your {{ $table->name }} tab · Pay once at Checkout</p>
+            <button @click="placeOrder" :disabled="placing || !$store.cart.count" class="btn-accent mt-3 w-full py-4 text-base">
+                <span x-text="placing ? 'Sending to kitchen…' : @js('Place Order · '.$table->name)"></span>
             </button>
         </div>
     </div>
@@ -197,21 +216,8 @@ function menuPage() {
                 });
                 cart.clear();
                 this.cartOpen = false;
-
-                if (!r.pay_online) { window.location = r.redirect; return; }
-
-                // Order is saved: open the payment straight away.
-                const go = () => (window.location = r.redirect);
-                Alpine.store('toast').show('Order #' + r.order_number + ' placed. Opening payment…');
-                try {
-                    await payWithRazorpay(@js(route('customer.pay.create', $table)), {
-                        onPaid: () => setTimeout(go, 900),
-                        onClose: go, // closed without paying: the order still stands, pay later from Bill
-                    });
-                } catch (e) {
-                    Alpine.store('toast').show(e.message, 'error');
-                    setTimeout(go, 1500);
-                }
+                Alpine.store('toast').show('Order #' + r.order_number + ' sent to kitchen!');
+                window.location = r.redirect;
             } catch (e) {
                 Alpine.store('toast').show(e.message, 'error');
                 this.placing = false;

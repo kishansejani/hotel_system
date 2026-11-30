@@ -16,7 +16,7 @@
 
     <div class="grid gap-4 lg:grid-cols-3">
         <template x-for="col in columns" :key="col.key">
-            <section class="flex min-h-[70vh] flex-col rounded-2xl bg-stone-900 ring-1 ring-white/5">
+            <section class="flex flex-col rounded-2xl bg-stone-900 ring-1 ring-white/5 lg:min-h-[70vh]">
                 <header class="flex items-center justify-between border-b border-white/5 px-4 py-3">
                     <h2 class="text-lg font-bold" :class="col.color" x-text="col.title"></h2>
                     <span class="rounded-full bg-white/10 px-2.5 py-0.5 text-sm font-bold" x-text="byStatus(col.key).length"></span>

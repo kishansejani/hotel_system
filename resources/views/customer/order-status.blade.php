@@ -9,7 +9,7 @@
             <p class="mt-1 text-brand-100">#{{ $order->order_number }} · {{ $table->name }}</p>
             <span class="mt-3 inline-block rounded-full px-3 py-1 text-xs font-bold"
                   :class="paid ? 'bg-white text-brand-700' : 'bg-saffron-500 text-white'"
-                  x-text="paid ? '✓ Paid' : 'Payment pending'"></span>
+                  x-text="paid ? '✓ Paid' : 'Added to {{ $table->name }} tab'"></span>
         </div>
 
         {{-- Live status tracker --}}
@@ -50,16 +50,11 @@
         </div>
     </div>
 
-    @if (\App\Services\RazorpayService::enabled())
-        <button x-show="!paid" x-cloak @click="pay" :disabled="paying" class="btn-accent mt-4 w-full py-4 text-base">
-            <span x-text="paying ? 'Opening payment…' : 'Pay Now (UPI / Card)'"></span>
-        </button>
-    @endif
-
     <div class="mt-4 grid grid-cols-2 gap-3">
-        <a href="{{ route('customer.menu', $table) }}" class="btn-light py-3">+ Order more</a>
-        <a href="{{ route('customer.bill', $table) }}" class="btn-primary py-3">View Bill</a>
+        <a href="{{ route('customer.menu', $table) }}" class="btn-light py-3.5 text-center">+ Order more</a>
+        <a href="{{ route('customer.bill', $table) }}" class="btn-accent py-3.5 text-center">Checkout & Pay</a>
     </div>
+    <p x-show="!paid" class="mt-2.5 text-center text-xs text-stone-500">Keep ordering anytime — pay once at Checkout when you finish.</p>
 </div>
 @endsection
 

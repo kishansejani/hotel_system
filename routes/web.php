@@ -23,6 +23,7 @@ Route::prefix('t/{table}')->name('customer.')->controller(CustomerController::cl
     Route::get('/menu', 'menu')->name('menu');
     Route::post('/order', 'placeOrder')->name('order.store')->middleware('throttle:20,1');
     Route::get('/orders', 'orders')->name('orders');
+    Route::get('/orders/live', 'ordersLive')->name('orders.live');
     Route::get('/orders/{order}', 'orderStatus')->name('order.show');
     Route::get('/orders/{order}/live', 'orderLive')->name('order.live');
     Route::get('/bill', 'bill')->name('bill');
