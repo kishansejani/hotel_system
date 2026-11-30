@@ -33,13 +33,11 @@ class DatabaseSeeder extends Seeder
             'Starters' => [
                 ['Paneer Tikka', 'Cottage cheese cubes marinated in yoghurt & spices, char-grilled in the tandoor.', 280, '15–20 min', 'Medium spicy', true],
                 ['Hara Bhara Kabab', 'Spinach, peas and potato patties, crisp outside, soft inside.', 220, '10–15 min', 'Mild', true],
-                ['Chicken 65', 'Crispy fried chicken tossed with curry leaves and red chilli.', 320, '15–20 min', 'Hot', false],
                 ['Veg Manchurian', 'Vegetable dumplings in a tangy Indo-Chinese sauce.', 240, '10–15 min', 'Medium spicy', true],
             ],
             'Mains' => [
                 ['Paneer Butter Masala', 'Paneer in a rich, creamy tomato-butter gravy.', 340, '15–20 min', 'Mild', true],
                 ['Dal Makhani', 'Black lentils slow-cooked overnight with butter and cream.', 260, '10–15 min', 'Mild', true],
-                ['Butter Chicken', 'Tandoori chicken simmered in a velvety makhani gravy.', 420, '20–25 min', 'Mild', false],
                 ['Veg Biryani', 'Fragrant basmati rice layered with vegetables and saffron, served with raita.', 300, '20–25 min', 'Medium spicy', true],
                 ['Butter Naan', 'Soft leavened bread from the tandoor, brushed with butter.', 60, '5–10 min', 'Not spicy', true],
             ],
