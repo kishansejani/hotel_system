@@ -1,0 +1,60 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../**/*.blade.php';
+@source '../**/*.js';
+
+@theme {
+    --font-sans: 'Outfit', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
+    --font-display: 'Fraunces', ui-serif, Georgia, serif;
+
+    /* Brand: deep curry-leaf green + saffron */
+    --color-brand-50: #eef7f1;
+    --color-brand-100: #d5ecdc;
+    --color-brand-200: #acd8bb;
+    --color-brand-500: #2f8a57;
+    --color-brand-600: #1f6f43;
+    --color-brand-700: #185836;
+    --color-brand-800: #12432a;
+    --color-brand-900: #0c2e1d;
+
+    --color-saffron-50: #fff7eb;
+    --color-saffron-100: #ffe9c7;
+    --color-saffron-400: #f7a632;
+    --color-saffron-500: #ee8c10;
+    --color-saffron-600: #cc6f06;
+
+    --color-cream: #fbf8f2;
+}
+
+[x-cloak] { display: none !important; }
+
+html { -webkit-tap-highlight-color: transparent; }
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+
+@utility btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition active:scale-[.98] disabled:opacity-50 disabled:pointer-events-none cursor-pointer;
+}
+@utility btn-primary { @apply btn bg-brand-600 text-white hover:bg-brand-700; }
+@utility btn-accent { @apply btn bg-saffron-500 text-white hover:bg-saffron-600; }
+@utility btn-light { @apply btn bg-white text-stone-700 ring-1 ring-stone-200 hover:bg-stone-50; }
+@utility btn-danger { @apply btn bg-red-600 text-white hover:bg-red-700; }
+@utility btn-sm { @apply px-3 py-1.5 text-xs rounded-lg; }
+
+@layer components {
+    .card { @apply rounded-2xl bg-white ring-1 ring-stone-200/70 shadow-sm; }
+
+    .input {
+        @apply block w-full rounded-xl border-0 bg-white px-3.5 py-2.5 text-sm text-stone-800 ring-1 ring-stone-300 placeholder:text-stone-400 focus:ring-2 focus:ring-brand-500 focus:outline-none;
+    }
+    .label { @apply mb-1.5 block text-xs font-semibold uppercase tracking-wide text-stone-500; }
+
+    .badge { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold; }
+
+    .table-basic { @apply w-full text-sm; }
+    .table-basic th { @apply px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-stone-500 bg-stone-50; }
+    .table-basic td { @apply px-4 py-3 border-t border-stone-100 align-middle; }
+}
