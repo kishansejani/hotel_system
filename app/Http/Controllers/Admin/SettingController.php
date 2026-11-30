@@ -27,6 +27,7 @@ class SettingController extends Controller
             'google_review_url' => ['nullable', 'url', 'max:500'],
             'low_stock_threshold' => ['required', 'integer', 'min:0', 'max:1000'],
             'owner_whatsapp' => ['nullable', 'string', 'max:20'],
+            'public_url' => ['nullable', 'url', 'max:200'],
         ]);
 
         Setting::put($data);

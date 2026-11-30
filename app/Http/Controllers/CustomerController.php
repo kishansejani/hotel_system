@@ -26,6 +26,14 @@ class CustomerController extends Controller
         abort_unless($order->dining_table_id === $table->id, 404);
     }
 
+    /** The QR code points here: open the menu directly. */
+    public function scan(DiningTable $table)
+    {
+        $this->guard($table);
+
+        return redirect()->route('customer.menu', $table);
+    }
+
     public function welcome(DiningTable $table)
     {
         $this->guard($table);
@@ -83,6 +91,8 @@ class CustomerController extends Controller
         return response()->json([
             'order_number' => $order->order_number,
             'redirect' => route('customer.order.show', [$table, $order]),
+            // When Razorpay is set up the menu page opens the payment right after ordering.
+            'pay_online' => \App\Services\RazorpayService::enabled(),
         ]);
     }
 
@@ -109,6 +119,7 @@ class CustomerController extends Controller
         return response()->json([
             'status' => $order->status,
             'status_label' => $order->status_label,
+            'payment_status' => $order->payment_status,
         ]);
     }
 

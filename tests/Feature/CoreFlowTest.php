@@ -25,7 +25,9 @@ class CoreFlowTest extends TestCase
     {
         $table = DiningTable::where('code', '05')->first();
 
-        foreach (['', '/menu', '/orders', '/bill', '/review'] as $path) {
+        $this->get('/t/05')->assertRedirect('/t/05/menu'); // QR opens the menu directly
+
+        foreach (['/home', '/menu', '/orders', '/bill', '/review'] as $path) {
             $this->get('/t/05'.$path)->assertOk()->assertSee($table->name);
         }
         $this->get('/t/does-not-exist')->assertNotFound();
@@ -122,5 +124,25 @@ class CoreFlowTest extends TestCase
         $this->postJson("/admin/menu/{$item->id}/toggle")->assertJson(['is_available' => false]);
         $this->get('/t/05/menu')->assertOk();
         $this->postJson('/t/05/order', ['items' => [['id' => $item->id, 'qty' => 1]]])->assertStatus(422);
+    }
+
+    public function test_sidebar_badge_counts_new_orders_until_owner_opens_orders(): void
+    {
+        $owner = User::where('role', 'owner')->first();
+        $item = MenuItem::where('name', 'Paneer Tikka')->first();
+
+        $this->actingAs($owner)->get('/admin/orders')->assertOk(); // owner has seen everything
+        $this->actingAs($owner)->getJson('/admin/notifications')->assertJson(['orders' => 0, 'payments' => 0]);
+
+        $this->travel(5)->seconds();
+        $this->postJson('/t/07/order', ['items' => [['id' => $item->id, 'qty' => 1]]])->assertOk();
+
+        $this->actingAs($owner)->getJson('/admin/notifications')->assertJson(['orders' => 1]);
+        $this->actingAs($owner)->get('/admin')->assertOk();                 // dashboard does not clear it
+        $this->actingAs($owner)->getJson('/admin/notifications')->assertJson(['orders' => 1]);
+
+        $this->travel(5)->seconds();
+        $this->actingAs($owner)->get('/admin/orders')->assertOk();          // opening Orders clears it
+        $this->actingAs($owner)->getJson('/admin/notifications')->assertJson(['orders' => 0]);
     }
 }

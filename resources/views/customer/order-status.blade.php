@@ -7,6 +7,9 @@
             <div class="mx-auto grid size-16 place-items-center rounded-full bg-white/15 text-3xl">✓</div>
             <h1 class="mt-3 font-display text-2xl font-bold">Order Confirmed</h1>
             <p class="mt-1 text-brand-100">#{{ $order->order_number }} · {{ $table->name }}</p>
+            <span class="mt-3 inline-block rounded-full px-3 py-1 text-xs font-bold"
+                  :class="paid ? 'bg-white text-brand-700' : 'bg-saffron-500 text-white'"
+                  x-text="paid ? '✓ Paid' : 'Payment pending'"></span>
         </div>
 
         {{-- Live status tracker --}}
@@ -47,6 +50,12 @@
         </div>
     </div>
 
+    @if (\App\Services\RazorpayService::enabled())
+        <button x-show="!paid" x-cloak @click="pay" :disabled="paying" class="btn-accent mt-4 w-full py-4 text-base">
+            <span x-text="paying ? 'Opening payment…' : 'Pay Now (UPI / Card)'"></span>
+        </button>
+    @endif
+
     <div class="mt-4 grid grid-cols-2 gap-3">
         <a href="{{ route('customer.menu', $table) }}" class="btn-light py-3">+ Order more</a>
         <a href="{{ route('customer.bill', $table) }}" class="btn-primary py-3">View Bill</a>
@@ -59,6 +68,17 @@
 function tracker() {
     return {
         status: @js($order->status),
+        paid: @js($order->payment_status === 'paid'),
+        paying: false,
+        async pay() {
+            this.paying = true;
+            try {
+                await payWithRazorpay(@js(route('customer.pay.create', $table)), {
+                    onPaid: () => { this.paid = true; this.paying = false; },
+                    onClose: () => { this.paying = false; },
+                });
+            } catch (e) { Alpine.store('toast').show(e.message, 'error'); this.paying = false; }
+        },
         steps: [
             { key: 'received', label: 'Order received', icon: '📝', hint: 'The kitchen has your order' },
             { key: 'preparing', label: 'Preparing', icon: '👨‍🍳', hint: 'Your food is being cooked' },
@@ -68,9 +88,10 @@ function tracker() {
         get index() { return this.steps.findIndex(s => s.key === this.status); },
         start() {
             const tick = async () => {
-                if (this.status === 'served' || this.status === 'cancelled') return;
+                if ((this.status === 'served' && this.paid) || this.status === 'cancelled') return;
                 try {
                     const r = await api(@js(route('customer.order.live', [$table, $order])));
+                    this.paid = r.payment_status === 'paid';
                     if (r.status !== this.status) {
                         this.status = r.status;
                         if (navigator.vibrate) navigator.vibrate(200);

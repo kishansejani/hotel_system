@@ -15,6 +15,19 @@
     </div>
 
     <div class="card space-y-4 p-6">
+        <h3 class="font-bold">📱 QR code address</h3>
+        <div>
+            <label class="label">Address customers' phones can open</label>
+            <input name="public_url" type="url" value="{{ old('public_url', $settings['public_url']) }}" class="input" placeholder="https://yourrestaurant.com  or  http://192.168.1.42:8000">
+        </div>
+        <p class="text-xs text-stone-500">
+            This address is printed inside every table QR code. <b>*.test</b> addresses only work on this computer, so phones show "copy text" when they scan them.
+            Use your live domain, or this PC's WiFi address while testing. After changing it, <a href="{{ route('admin.tables.print') }}" target="_blank" class="font-semibold text-brand-600 underline">print the QR codes again</a>.
+        </p>
+        <p class="text-xs text-stone-500">Table 05 QR now opens: <code>{{ \App\Models\DiningTable::first()?->url }}</code></p>
+    </div>
+
+    <div class="card space-y-4 p-6">
         <h3 class="font-bold">📶 Guest WiFi</h3>
         <div class="grid gap-4 sm:grid-cols-2">
             <div><label class="label">Network name</label><input name="wifi_name" value="{{ old('wifi_name', $settings['wifi_name']) }}" class="input"></div>

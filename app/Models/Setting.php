@@ -22,6 +22,7 @@ class Setting extends Model
         'google_review_url' => 'https://www.google.com/maps',
         'low_stock_threshold' => '5',
         'owner_whatsapp' => '',
+        'public_url' => '', // address printed inside the QR codes (empty = the address you opened the admin with)
     ];
 
     public static function get(string $key, $default = null)

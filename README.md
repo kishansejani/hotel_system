@@ -38,7 +38,25 @@ php artisan key:generate
 4. Run `php artisan storage:link` so uploaded menu photos are served.
 5. Put the folder inside your Herd sites folder and open `http://<folder-name>.test`. Set `APP_URL` to the same address.
 
-## 2. Razorpay (online payment)
+## 2. Scanning the QR codes from a phone
+
+A QR code only works if the phone can open the address inside it. `*.test` addresses work only on the PC, so a phone shows "copy text".
+
+**Testing from any phone (WiFi or mobile data):**
+
+```bash
+php artisan share
+```
+
+This prints a temporary public link (`https://....trycloudflare.com`) and points all table QR codes to it. Then open **Admin → Tables & QR** on the PC and scan a code.
+
+- Keep the terminal window open. Press Ctrl+C to stop sharing.
+- The link is different every time, so it is for testing, not for printed QR cards.
+- Anyone who has the link can open the site, so change the demo staff passwords first.
+- Needs `cloudflared` (`winget install Cloudflare.cloudflared`).
+
+**Real restaurant:** host the site on your own domain, put it in **Admin → Settings → QR code address** (e.g. `https://yourrestaurant.com`), then print the QR codes once.
+## 3. Razorpay (online payment)
 
 The code is already in place. You only need to add your keys.
 
@@ -65,7 +83,7 @@ The code is already in place. You only need to add your keys.
 
 Without keys, the "Online Payment" option shows as *coming soon* and Cash and Counter still work.
 
-## 3. WhatsApp alerts for the owner (Meta WhatsApp Cloud API)
+## 4. WhatsApp alerts for the owner (Meta WhatsApp Cloud API)
 
 The system sends three alerts:
 
@@ -108,6 +126,7 @@ Until WhatsApp is set up, the alerts are only written to `storage/logs/whatsapp.
 
 ```bash
 npm run dev                         # live CSS/JS while editing
+php artisan share                   # temporary public link so phones can scan the QR codes
 php artisan test                    # automated tests (orders, kitchen, bill, Razorpay)
 php artisan report:daily-sales      # send today's sales report now
 php artisan whatsapp:test "Hello"   # test WhatsApp

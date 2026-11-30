@@ -40,7 +40,7 @@ class RazorpayTest extends TestCase
     {
         $order = $this->placeOrder();
 
-        $this->get('/t/05/bill')->assertSee('checkout.razorpay.com', false)->assertSee('Pay Online');
+        $this->get('/t/05/bill')->assertSee('Pay Online')->assertDontSee('coming soon');
 
         $res = $this->postJson('/t/05/pay/razorpay')->assertOk()
             ->assertJson(['key' => 'rzp_test_dummy', 'order_id' => 'order_TEST123', 'amount' => (int) round($order->total * 100)]);
@@ -94,7 +94,7 @@ class RazorpayTest extends TestCase
     {
         config(['services.razorpay.key_id' => null]);
         $this->placeOrder();
-        $this->get('/t/05/bill')->assertSee('coming soon')->assertDontSee('checkout.razorpay.com', false);
+        $this->get('/t/05/bill')->assertSee('coming soon');
         $this->postJson('/t/05/pay/razorpay')->assertStatus(422);
     }
 }

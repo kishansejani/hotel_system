@@ -12,6 +12,8 @@ class OrderController extends Controller
 {
     public function index(Request $request)
     {
+        NotificationController::markOrdersSeen($request->user()); // clears the sidebar badge
+
         $orders = Order::with(['diningTable', 'items'])
             ->when($request->status, fn ($q, $s) => $q->where('status', $s))
             ->when($request->payment, fn ($q, $p) => $q->where('payment_status', $p))

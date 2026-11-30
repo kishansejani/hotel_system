@@ -58,6 +58,51 @@ window.ding = () => {
     } catch (e) { /* audio blocked until user interacts */ }
 };
 
+const loadScript = (src) => new Promise((resolve, reject) => {
+    if (document.querySelector(`script[src="${src}"]`)) return resolve();
+    const s = document.createElement('script');
+    s.src = src;
+    s.onload = resolve;
+    s.onerror = () => reject(new Error('Could not load the payment page. Check your internet.'));
+    document.head.appendChild(s);
+});
+
+/**
+ * Open Razorpay Checkout for the table's bill.
+ * createUrl: POST endpoint that creates the Razorpay order.
+ * onPaid(result) runs after the server verified the payment; onClose() if the customer closes the popup.
+ * Throws if the payment could not be started.
+ */
+window.payWithRazorpay = async (createUrl, { onPaid, onClose } = {}) => {
+    await loadScript('https://checkout.razorpay.com/v1/checkout.js');
+    const o = await window.api(createUrl, 'POST');
+    let paid = false;
+
+    const rzp = new window.Razorpay({
+        key: o.key,
+        order_id: o.order_id,
+        amount: o.amount,
+        currency: o.currency,
+        name: o.name,
+        description: o.description,
+        theme: { color: '#1f6f43' },
+        handler: async (resp) => {
+            paid = true;
+            try {
+                const r = await window.api(o.verify_url, 'POST', resp);
+                Alpine.store('toast').show(r.message);
+                onPaid && onPaid(r);
+            } catch (e) {
+                Alpine.store('toast').show(e.message, 'error');
+                onClose && onClose();
+            }
+        },
+        modal: { ondismiss: () => { if (!paid) onClose && onClose(); } },
+    });
+    rzp.on('payment.failed', (r) => Alpine.store('toast').show(r.error?.description || 'Payment failed. Try again.', 'error'));
+    rzp.open();
+};
+
 /** Global toast store: $store.toast.show('Saved') */
 document.addEventListener('alpine:init', () => {
     Alpine.store('toast', {

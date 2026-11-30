@@ -142,7 +142,7 @@
                 <div class="flex justify-between pt-1 text-base font-bold"><span>Total</span><span x-text="money($store.cart.subtotal * (1 + taxRate))"></span></div>
             </div>
             <button @click="placeOrder" :disabled="placing || !$store.cart.count" class="btn-accent mt-5 w-full py-4 text-base">
-                <span x-text="placing ? 'Placing order…' : 'Place Order · {{ $table->name }}'"></span>
+                <span x-text="placing ? 'Please wait…' : @js((\App\Services\RazorpayService::enabled() ? 'Place Order & Pay · ' : 'Place Order · ').$table->name)"></span>
             </button>
         </div>
     </div>
@@ -196,7 +196,22 @@ function menuPage() {
                     notes: this.notes || null,
                 });
                 cart.clear();
-                window.location = r.redirect;
+                this.cartOpen = false;
+
+                if (!r.pay_online) { window.location = r.redirect; return; }
+
+                // Order is saved: open the payment straight away.
+                const go = () => (window.location = r.redirect);
+                Alpine.store('toast').show('Order #' + r.order_number + ' placed. Opening payment…');
+                try {
+                    await payWithRazorpay(@js(route('customer.pay.create', $table)), {
+                        onPaid: () => setTimeout(go, 900),
+                        onClose: go, // closed without paying: the order still stands, pay later from Bill
+                    });
+                } catch (e) {
+                    Alpine.store('toast').show(e.message, 'error');
+                    setTimeout(go, 1500);
+                }
             } catch (e) {
                 Alpine.store('toast').show(e.message, 'error');
                 this.placing = false;

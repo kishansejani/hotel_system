@@ -14,6 +14,22 @@
     <button class="btn-primary">+ Add table</button>
 </form>
 
+@php
+    $qrBase = \Illuminate\Support\Str::before($tables->first()?->url ?? url('/'), '/t/');
+    $localOnly = \Illuminate\Support\Str::contains($qrBase, ['.test', 'localhost', '127.0.0.1']);
+@endphp
+<div class="mb-6 rounded-2xl p-4 text-sm ring-1 {{ $localOnly ? 'bg-amber-50 text-amber-900 ring-amber-200' : 'bg-brand-50 text-brand-900 ring-brand-100' }}">
+    <b>QR codes open:</b> <code>{{ $qrBase }}/t/…</code>
+    @if ($localOnly)
+        <div class="mt-1">⚠️ This address only works on this computer. A phone that scans it shows "copy text".
+            To use phones, run <code class="font-semibold">php artisan share</code> in the terminal (temporary public link), or set your live domain in
+            <a href="{{ route('admin.settings') }}" class="font-semibold underline">Settings → QR code address</a>.</div>
+    @else
+        <div class="mt-1">Phones can scan these codes. If the link stops working, run <code class="font-semibold">php artisan share</code> again and re-scan, or update
+            <a href="{{ route('admin.settings') }}" class="font-semibold underline">Settings → QR code address</a>.</div>
+    @endif
+</div>
+
 <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
     @foreach ($tables as $t)
         <div class="card p-5 {{ $t->is_active ? '' : 'opacity-60' }}" x-data="{ edit: false }">

@@ -34,6 +34,12 @@ class DiningTable extends Model
 
     public function getUrlAttribute(): string
     {
-        return route('customer.welcome', $this);
+        // The URL inside the QR code: /t/05. Phones must be able to open it, so the owner
+        // can set a public address in Admin → Settings (a live domain, or the PC's WiFi IP).
+        $base = rtrim((string) Setting::get('public_url'), '/');
+
+        return $base !== ''
+            ? $base.route('customer.scan', $this, false)
+            : route('customer.scan', $this);
     }
 }

@@ -78,7 +78,7 @@ function liveOrders(latest) {
             setInterval(async () => {
                 try {
                     const r = await api(@js(route('admin.orders.feed')));
-                    if (r.latest_id > latest) { this.newCount = r.latest_id - latest; ding(); latest = r.latest_id; }
+                    if (r.latest_id > latest) { this.newCount = r.latest_id - latest; latest = r.latest_id; }
                 } catch (e) {}
             }, 8000);
         },

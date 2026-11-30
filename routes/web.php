@@ -18,7 +18,8 @@ Route::get('/', function () {
 |--------------------------------------------------------------------------
 */
 Route::prefix('t/{table}')->name('customer.')->controller(CustomerController::class)->group(function () {
-    Route::get('/', 'welcome')->name('welcome');
+    Route::get('/', 'scan')->name('scan');          // QR code lands here → straight to the menu
+    Route::get('/home', 'welcome')->name('welcome'); // services: waiter, WiFi, bill, reviews
     Route::get('/menu', 'menu')->name('menu');
     Route::post('/order', 'placeOrder')->name('order.store')->middleware('throttle:20,1');
     Route::get('/orders', 'orders')->name('orders');
@@ -78,6 +79,7 @@ Route::middleware(['auth', 'role:waiter'])->prefix('waiter')->name('waiter.')->g
 */
 Route::middleware(['auth', 'role:owner'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', [Admin\DashboardController::class, 'index'])->name('dashboard');
+    Route::get('notifications', [Admin\NotificationController::class, 'index'])->name('notifications');
 
     Route::resource('categories', Admin\CategoryController::class)->except(['show', 'create', 'edit']);
 

@@ -12,6 +12,8 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias(['role' => \App\Http\Middleware\EnsureRole::class]);
+        // Behind the Cloudflare tunnel (php artisan share) or a hosting proxy: read the real https host.
+        $middleware->trustProxies(at: '*');
         $middleware->validateCsrfTokens(except: ['razorpay/webhook']);
         $middleware->redirectGuestsTo(fn () => route('login'));
         $middleware->redirectUsersTo(fn () => auth()->user()->homeRoute());

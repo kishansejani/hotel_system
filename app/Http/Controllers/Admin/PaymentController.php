@@ -10,6 +10,8 @@ class PaymentController extends Controller
 {
     public function index()
     {
+        NotificationController::markPaymentsSeen(request()->user()); // clears the sidebar badge
+
         return view('admin.payments', [
             'payments' => Payment::with('diningTable')->latest()->paginate(30),
             'enabled' => RazorpayService::enabled(),

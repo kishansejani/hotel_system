@@ -69,34 +69,18 @@
 @endsection
 
 @push('scripts')
-@if ($online)
-    <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
-@endif
 <script>
 function billPage(online) {
     return {
         method: online ? 'online' : 'cash',
         paying: false,
         async payOnline() {
-            if (!window.Razorpay) { Alpine.store('toast').show('Payment page is still loading, try again.', 'error'); return; }
             this.paying = true;
             try {
-                const o = await api(@js(route('customer.pay.create', $table)), 'POST');
-                const rzp = new Razorpay({
-                    key: o.key, order_id: o.order_id, amount: o.amount, currency: o.currency,
-                    name: o.name, description: o.description,
-                    theme: { color: '#1f6f43' },
-                    handler: async (resp) => {
-                        try {
-                            const r = await api(o.verify_url, 'POST', resp);
-                            Alpine.store('toast').show(r.message);
-                            setTimeout(() => window.location = r.redirect, 1200);
-                        } catch (e) { Alpine.store('toast').show(e.message, 'error'); this.paying = false; }
-                    },
-                    modal: { ondismiss: () => { this.paying = false; } },
+                await payWithRazorpay(@js(route('customer.pay.create', $table)), {
+                    onPaid: (r) => setTimeout(() => window.location = r.redirect, 1200),
+                    onClose: () => { this.paying = false; },
                 });
-                rzp.on('payment.failed', (r) => Alpine.store('toast').show(r.error?.description || 'Payment failed', 'error'));
-                rzp.open();
             } catch (e) {
                 Alpine.store('toast').show(e.message, 'error');
                 this.paying = false;
