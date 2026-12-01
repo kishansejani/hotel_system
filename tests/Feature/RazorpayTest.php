@@ -55,14 +55,26 @@ class RazorpayTest extends TestCase
 
         // Correct signature marks everything paid
         $sig = hash_hmac('sha256', 'order_TEST123|pay_1', 'secret123');
-        $this->postJson($res->json('verify_url'), [
+        $verifyRes = $this->postJson($res->json('verify_url'), [
             'razorpay_order_id' => 'order_TEST123', 'razorpay_payment_id' => 'pay_1', 'razorpay_signature' => $sig,
         ])->assertOk()->assertJsonStructure(['redirect']);
 
         $order->refresh();
         $this->assertSame('paid', $order->payment_status);
         $this->assertSame('online', $order->payment_method);
-        $this->assertSame('paid', Payment::first()->status);
+        $payment = Payment::first();
+        $this->assertSame('paid', $payment->status);
+
+        // Receipt page & PDF download work after payment
+        $this->get($verifyRes->json('redirect'))
+            ->assertOk()
+            ->assertSee('Payment Successful!')
+            ->assertSee('Download Bill (PDF)');
+
+        $pdfRes = $this->get('/t/05/bill/pdf?payment='.$payment->id)
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf');
+        $this->assertStringStartsWith('%PDF-', $pdfRes->getContent());
 
         $owner = User::where('role', 'owner')->first();
         $this->actingAs($owner)->get('/admin/payments')->assertOk()->assertSee('order_TEST123');

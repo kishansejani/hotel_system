@@ -38,11 +38,30 @@ class WhatsAppNotifier
         Log::build(['driver' => 'single', 'path' => storage_path('logs/whatsapp.log')])
             ->info($message);
 
+        $to = preg_replace('/\D/', '', (string) Setting::get('owner_whatsapp'));
+        if (! $to) {
+            return;
+        }
+
+        // Option 1: CallMeBot (free, 2-minute setup, no Meta account needed)
+        if ($callmebotKey = config('services.whatsapp.callmebot_key')) {
+            $this->sendCallMeBot($to, $message, $callmebotKey);
+
+            return;
+        }
+
+        // Option 2: UltraMsg (QR-scan WhatsApp Web API)
+        if (($instance = config('services.whatsapp.ultramsg_instance')) && ($uToken = config('services.whatsapp.ultramsg_token'))) {
+            $this->sendUltraMsg($to, $message, $instance, $uToken);
+
+            return;
+        }
+
+        // Option 3: Official Meta WhatsApp Cloud API
         $token = config('services.whatsapp.token');
         $phoneId = config('services.whatsapp.phone_id');
-        $to = preg_replace('/\D/', '', (string) Setting::get('owner_whatsapp'));
 
-        if (! $token || ! $phoneId || ! $to) {
+        if (! $token || ! $phoneId) {
             return;
         }
 
@@ -73,6 +92,33 @@ class WhatsAppNotifier
                 ->throw();
         } catch (Throwable $e) {
             Log::warning('WhatsApp send failed: '.$e->getMessage());
+        }
+    }
+
+    private function sendCallMeBot(string $to, string $message, string $apiKey): void
+    {
+        try {
+            Http::timeout(10)->get('https://api.callmebot.com/whatsapp.php', [
+                'phone' => $to,
+                'text' => $message,
+                'apikey' => $apiKey,
+            ])->throw();
+        } catch (Throwable $e) {
+            Log::warning('CallMeBot WhatsApp send failed: '.$e->getMessage());
+        }
+    }
+
+    private function sendUltraMsg(string $to, string $message, string $instance, string $token): void
+    {
+        try {
+            Http::asForm()->timeout(10)
+                ->post("https://api.ultramsg.com/{$instance}/messages/chat", [
+                    'token' => $token,
+                    'to' => '+'.$to,
+                    'body' => $message,
+                ])->throw();
+        } catch (Throwable $e) {
+            Log::warning('UltraMsg WhatsApp send failed: '.$e->getMessage());
         }
     }
 

@@ -63,7 +63,7 @@ class PaymentController extends Controller
 
         return response()->json([
             'message' => 'Payment successful. Thank you!',
-            'redirect' => route('customer.review', $table),
+            'redirect' => route('customer.receipt', [$table, $payment]),
         ]);
     }
 

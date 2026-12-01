@@ -5,10 +5,12 @@ namespace App\Http\Controllers;
 use App\Models\Category;
 use App\Models\DiningTable;
 use App\Models\Order;
+use App\Models\Payment;
 use App\Models\Review;
 use App\Models\ServiceRequest;
 use App\Models\Setting;
 use App\Services\OrderService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -142,10 +144,66 @@ class CustomerController extends Controller
     {
         $this->guard($table);
 
+        $lastPayment = Payment::where('dining_table_id', $table->id)
+            ->where('status', 'paid')
+            ->where('paid_at', '>=', now()->subHours(6))
+            ->latest('paid_at')
+            ->first();
+
         return view('customer.bill', [
             'table' => $table,
             'bill' => $this->orders->billFor($table),
+            'lastPayment' => $lastPayment,
         ]);
+    }
+
+    public function receipt(DiningTable $table, Payment $payment)
+    {
+        $this->guard($table);
+        abort_unless($payment->dining_table_id === $table->id && $payment->status === 'paid', 404);
+
+        return view('customer.receipt', [
+            'table' => $table,
+            'payment' => $payment,
+            'bill' => $this->orders->billForPayment($payment),
+        ]);
+    }
+
+    public function billPdf(Request $request, DiningTable $table)
+    {
+        $this->guard($table);
+
+        if ($request->filled('payment')) {
+            $payment = Payment::where('id', $request->integer('payment'))
+                ->where('dining_table_id', $table->id)
+                ->where('status', 'paid')
+                ->firstOrFail();
+
+            $bill = $this->orders->billForPayment($payment);
+            $filename = sprintf('Bill-%s-%d.pdf', $table->code, $payment->id);
+        } else {
+            $bill = $this->orders->billFor($table);
+            if ($bill['lines']->isEmpty()) {
+                $latestPaid = Payment::where('dining_table_id', $table->id)
+                    ->where('status', 'paid')
+                    ->latest('paid_at')
+                    ->first();
+                abort_if(! $latestPaid, 404, 'No bill found to download.');
+                $bill = $this->orders->billForPayment($latestPaid);
+                $filename = sprintf('Bill-%s-%d.pdf', $table->code, $latestPaid->id);
+            } else {
+                $filename = sprintf('Bill-%s-%s.pdf', $table->code, now()->format('Ymd-His'));
+            }
+        }
+
+        $pdf = Pdf::loadView('customer.bill-pdf', [
+            'table' => $table,
+            'bill' => $bill,
+            'restaurantName' => Setting::get('restaurant_name'),
+            'restaurantTagline' => Setting::get('restaurant_tagline'),
+        ])->setPaper('a4', 'portrait');
+
+        return $pdf->download($filename);
     }
 
     public function requestBill(Request $request, DiningTable $table)

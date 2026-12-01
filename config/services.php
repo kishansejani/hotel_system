@@ -46,6 +46,9 @@ return [
         'phone_id' => env('WHATSAPP_PHONE_ID'),
         'template' => env('WHATSAPP_TEMPLATE'),
         'template_lang' => env('WHATSAPP_TEMPLATE_LANG', 'en'),
+        'callmebot_key' => env('CALLMEBOT_API_KEY'),
+        'ultramsg_instance' => env('ULTRAMSG_INSTANCE_ID'),
+        'ultramsg_token' => env('ULTRAMSG_TOKEN'),
     ],
 
 ];

@@ -27,6 +27,8 @@ Route::prefix('t/{table}')->name('customer.')->controller(CustomerController::cl
     Route::get('/orders/{order}', 'orderStatus')->name('order.show');
     Route::get('/orders/{order}/live', 'orderLive')->name('order.live');
     Route::get('/bill', 'bill')->name('bill');
+    Route::get('/bill/pdf', 'billPdf')->name('bill.pdf');
+    Route::get('/receipt/{payment}', 'receipt')->name('receipt');
     Route::post('/bill/request', 'requestBill')->name('bill.request')->middleware('throttle:10,1');
     Route::post('/waiter', 'requestWaiter')->name('waiter')->middleware('throttle:10,1');
     Route::get('/review', 'review')->name('review');

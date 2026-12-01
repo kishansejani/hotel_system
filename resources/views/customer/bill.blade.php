@@ -11,11 +11,25 @@
     </div>
 
     @if ($bill['lines']->isEmpty())
-        <div class="card p-8 text-center">
-            <div class="text-5xl">🧾</div>
-            <p class="mt-3 text-stone-500">Nothing on your bill yet.</p>
-            <a href="{{ route('customer.menu', $table) }}" class="btn-primary mt-4">Order something</a>
-        </div>
+        @if ($lastPayment)
+            <div class="card p-6 text-center">
+                <div class="text-5xl">✅</div>
+                <h2 class="mt-3 font-display text-xl font-bold text-brand-800">Bill Paid!</h2>
+                <p class="mt-1 text-sm text-stone-500">
+                    Paid {{ \App\Models\Setting::money($lastPayment->amount) }} · {{ $lastPayment->paid_at?->format('h:i A') }}
+                </p>
+                <a href="{{ route('customer.bill.pdf', [$table, 'payment' => $lastPayment->id]) }}" class="btn-accent mt-5 flex w-full items-center justify-center gap-2 py-3.5 text-base">
+                    📄 Download Bill (PDF)
+                </a>
+                <a href="{{ route('customer.menu', $table) }}" class="btn-light mt-3 w-full">Order again</a>
+            </div>
+        @else
+            <div class="card p-8 text-center">
+                <div class="text-5xl">🧾</div>
+                <p class="mt-3 text-stone-500">Nothing on your bill yet.</p>
+                <a href="{{ route('customer.menu', $table) }}" class="btn-primary mt-4">Order something</a>
+            </div>
+        @endif
     @else
         <div class="card p-5">
             <div class="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-stone-500">
@@ -35,6 +49,9 @@
                 <div class="flex justify-between"><span class="text-stone-500">Tax {{ rtrim(rtrim(number_format($bill['tax_percent'], 2), '0'), '.') }}%</span><span>{{ \App\Models\Setting::money($bill['tax']) }}</span></div>
                 <div class="flex justify-between pt-2 text-lg font-bold"><span>Total</span><span>{{ \App\Models\Setting::money($bill['total']) }}</span></div>
             </div>
+            <a href="{{ route('customer.bill.pdf', $table) }}" class="mt-4 flex w-full items-center justify-center gap-1.5 rounded-xl bg-stone-100 py-2.5 text-xs font-semibold text-stone-700 hover:bg-stone-200">
+                📄 Download Bill PDF
+            </a>
         </div>
 
         @if ($bill['payment_status'] === 'requested')

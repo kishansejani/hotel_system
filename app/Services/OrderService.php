@@ -96,6 +96,22 @@ class OrderService
     {
         $orders = $table->openOrders()->with('items')->orderBy('created_at')->get();
 
+        return $this->summarizeOrders($orders);
+    }
+
+    /** Bill summary for a specific Payment record. */
+    public function billForPayment(\App\Models\Payment $payment): array
+    {
+        $orders = Order::whereIn('id', $payment->order_ids ?? [])
+            ->with('items')
+            ->orderBy('created_at')
+            ->get();
+
+        return $this->summarizeOrders($orders, $payment);
+    }
+
+    private function summarizeOrders(\Illuminate\Support\Collection $orders, ?\App\Models\Payment $payment = null): array
+    {
         $lines = $orders->flatMap->items
             ->groupBy(fn ($i) => $i->name.'|'.$i->price)
             ->map(fn ($group) => [
@@ -105,6 +121,10 @@ class OrderService
                 'total' => (float) $group->sum('line_total'),
             ])->values();
 
+        $paymentStatus = $payment?->status === 'paid'
+            ? 'paid'
+            : ($orders->contains('payment_status', 'requested') ? 'requested' : 'unpaid');
+
         return [
             'orders' => $orders,
             'lines' => $lines,
@@ -112,7 +132,8 @@ class OrderService
             'tax' => (float) $orders->sum('tax'),
             'total' => (float) $orders->sum('total'),
             'tax_percent' => (float) Setting::get('tax_percent'),
-            'payment_status' => $orders->contains('payment_status', 'requested') ? 'requested' : 'unpaid',
+            'payment_status' => $paymentStatus,
+            'payment' => $payment,
         ];
     }
 
